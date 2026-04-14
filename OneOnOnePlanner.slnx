@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="OneOnOnePlanner.Domain/OneOnOnePlanner.Domain.csproj" />
+  <Project Path="OneOnOnePlanner.Tests/OneOnOnePlanner.Tests.csproj" />
+  <Project Path="OneOnOnePlanner.Web/OneOnOnePlanner.Web.csproj" />
+</Solution>

@@ -1,0 +1,144 @@
+@page "/upload"
+@rendermode InteractiveServer
+
+<div class="container mt-4 mb-5">
+    <h1>1:1 Planner</h1>
+    <p class="text-muted">Select your exported form CSV to create your 1:1 schedule.</p>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <label class="form-label">Week 1 starts on (Monday)</label>
+            <InputDate class="form-control" @bind-Value="week1Monday" />
+            <small class="text-muted">Used to generate calendar invite dates.</small>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Survey export CSV (semicolon-delimited)</label>
+                <InputFile class="form-control" accept=".csv" OnChange="OnSurveyFileSelected" />
+                @if (surveyFile is not null)
+                {
+                    <small class="text-success">Selected: @surveyFile.Name</small>
+                }
+            </div>
+
+            <button class="btn btn-primary" @onclick="HandleUpload" disabled="@(isProcessing || surveyFile is null)">
+                @if (isProcessing)
+                {
+                    <span class="spinner-border spinner-border-sm me-2"></span>
+                    <span>Planning...</span>
+                }
+                else
+                {
+                    <span>Create plan</span>
+                }
+            </button>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(statusMessage))
+    {
+        <div class="alert alert-info">@statusMessage</div>
+    }
+
+    @if (uploadResult?.Errors.Any() == true)
+    {
+        <div class="card border-danger mb-4">
+            <div class="card-header bg-danger text-white">Errors</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var error in uploadResult.Errors)
+                {
+                    <li class="list-group-item list-group-item-danger">@error</li>
+                }
+            </ul>
+        </div>
+    }
+
+    @if (uploadResult?.Plan is not null)
+    {
+        <div class="card mb-4">
+            <div class="card-header bg-light">Planned 1:1 meetings (@uploadResult.Plan.PlannedMeetings.Count)</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Week</th>
+                            <th>Day</th>
+                            <th>Time</th>
+                            <th>Invite</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var meeting in uploadResult.Plan.PlannedMeetings.OrderBy(x => WeekOrder(x.Slot.Week)).ThenBy(x => DayOrder(x.Slot.Day)).ThenBy(x => x.Slot.Start))
+                        {
+                            <tr>
+                                <td>@meeting.Name</td>
+                                <td>@meeting.Email</td>
+                                <td>@meeting.Slot.Week</td>
+                                <td>@meeting.Slot.Day</td>
+                                <td>@meeting.Slot.Start.ToString("HH:mm") - @meeting.Slot.End.ToString("HH:mm")</td>
+                                <td>
+                                    <a class="btn btn-sm btn-outline-primary" href="@BuildIcsDownloadUrl(meeting)">Download ICS</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header bg-warning">Could not plan (@uploadResult.Plan.UnplannedPeople.Count)</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var person in uploadResult.Plan.UnplannedPeople)
+                        {
+                            <tr>
+                                <td>@person.Name</td>
+                                <td>@person.Email</td>
+                                <td>@person.Reason</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header bg-warning text-dark">Problems (@uploadResult.Plan.Problems.Count)</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Type</th>
+                            <th>Email</th>
+                            <th>Message</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var problem in uploadResult.Plan.Problems)
+                        {
+                            <tr>
+                                <td>@problem.Type</td>
+                                <td>@(problem.Email ?? "-")</td>
+                                <td>@problem.Message</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
